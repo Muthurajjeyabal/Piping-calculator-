@@ -1,5 +1,5 @@
 /**
- * MU Piping Calculator - ASME B36.10 / B36.19 Pipe Dimension Data
+ * JMR Piping Calculator - ASME B36.10 / B36.19 Pipe Dimension Data
  * All dimensions in mm / kg/m where applicable. Weights for carbon steel density ~7.85 g/cm³
  */
 const PIPE_DATA = {

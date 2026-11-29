@@ -1,4 +1,4 @@
-const CACHE = "mu-piping-v4";
+const CACHE = "jmr-piping-v5";
 const ASSETS = [
   "./",
   "./index.html",

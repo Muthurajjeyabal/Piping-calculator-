@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "MU Piping Calculator",
-  "short_name": "MU Piping",
+  "name": "JMR Piping Calculator",
+  "short_name": "JMR Piping",
   "description": "Professional ASME piping calculators for Oil & Gas, Petrochemical, Offshore, Refinery and Construction. Fast. Accurate. Professional.",
   "start_url": "./",
   "scope": "./",

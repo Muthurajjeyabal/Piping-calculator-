@@ -1,5 +1,5 @@
 /**
- * MU Piping Calculator - Main Application
+ * JMR Piping Calculator - Main Application
  */
 (function () {
   "use strict";
@@ -19,7 +19,7 @@
   // ========== i18n: EN / HI / PT ==========
   const I18N = {
     en: {
-      appName: "Piping Calculator",
+      appName: "JMR Piping Calculator",
       tagline: "Fast. Accurate. Professional",
       home: "Home", fav: "Fav", search: "Search", recent: "Recent", formulas: "Formulas", notes: "Notes",
       favorites: "Favorites", recentTitle: "Recent", formulasTitle: "Formula Library", notesTitle: "Engineering Notes",
@@ -32,7 +32,7 @@
       language: "Language", theme: "Theme"
     },
     hi: {
-      appName: "पाइपिंग कैलकुलेटर",
+      appName: "JMR पाइपिंग कैलकुलेटर",
       tagline: "तेज़. सटीक. पेशेवर",
       home: "होम", fav: "पसंदीदा", search: "खोज", recent: "हालिया", formulas: "सूत्र", notes: "नोट्स",
       favorites: "पसंदीदा", recentTitle: "हालिया", formulasTitle: "सूत्र लाइब्रेरी", notesTitle: "इंजीनियरिंग नोट्स",
@@ -45,7 +45,7 @@
       language: "भाषा", theme: "थीम"
     },
     pt: {
-      appName: "Calculadora de Tubulação",
+      appName: "JMR Calculadora de Tubulação",
       tagline: "Rápido. Preciso. Profissional",
       home: "Início", fav: "Fav", search: "Buscar", recent: "Recentes", formulas: "Fórmulas", notes: "Notas",
       favorites: "Favoritos", recentTitle: "Recentes", formulasTitle: "Biblioteca de Fórmulas", notesTitle: "Notas de Engenharia",
@@ -58,7 +58,7 @@
       language: "Idioma", theme: "Tema"
     },
     ta: {
-      appName: "பைப்பிங் கால்குலேட்டர்",
+      appName: "JMR பைப்பிங் கால்குலேட்டர்",
       tagline: "வேகமாக. துல்லியமாக. தொழில்முறை",
       home: "முகப்பு", fav: "பிடித்தவை", search: "தேடல்", recent: "சமீபத்திய", formulas: "சூத்திரங்கள்", notes: "குறிப்புகள்",
       favorites: "பிடித்தவை", recentTitle: "சமீபத்தியவை", formulasTitle: "சூத்திர நூலகம்", notesTitle: "பொறியியல் குறிப்புகள்",

@@ -1,4 +1,4 @@
-# MU Piping Calculator
+# JMR Piping Calculator
 
 **Professional ASME-based piping engineering calculators for Oil & Gas, Petrochemical, Offshore, Refinery, and Construction.**
 

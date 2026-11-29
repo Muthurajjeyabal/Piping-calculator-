@@ -1,5 +1,5 @@
 /**
- * MU Piping Calculator - All calculation engines
+ * JMR Piping Calculator - All calculation engines
  * ASME B36.10, B16.5, B16.9 compliant formulas
  */
 
