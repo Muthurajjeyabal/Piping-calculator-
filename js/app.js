@@ -19,7 +19,7 @@
   // ========== i18n: EN / HI / PT ==========
   const I18N = {
     en: {
-      appName: "MU Piping Calculator",
+      appName: "Piping Calculator",
       tagline: "Fast. Accurate. Professional",
       home: "Home", fav: "Fav", search: "Search", recent: "Recent", formulas: "Formulas", notes: "Notes",
       favorites: "Favorites", recentTitle: "Recent", formulasTitle: "Formula Library", notesTitle: "Engineering Notes",
@@ -32,7 +32,7 @@
       language: "Language", theme: "Theme"
     },
     hi: {
-      appName: "MU पाइपिंग कैलकुलेटर",
+      appName: "पाइपिंग कैलकुलेटर",
       tagline: "तेज़. सटीक. पेशेवर",
       home: "होम", fav: "पसंदीदा", search: "खोज", recent: "हालिया", formulas: "सूत्र", notes: "नोट्स",
       favorites: "पसंदीदा", recentTitle: "हालिया", formulasTitle: "सूत्र लाइब्रेरी", notesTitle: "इंजीनियरिंग नोट्स",
@@ -45,7 +45,7 @@
       language: "भाषा", theme: "थीम"
     },
     pt: {
-      appName: "MU Calculadora de Tubulação",
+      appName: "Calculadora de Tubulação",
       tagline: "Rápido. Preciso. Profissional",
       home: "Início", fav: "Fav", search: "Buscar", recent: "Recentes", formulas: "Fórmulas", notes: "Notas",
       favorites: "Favoritos", recentTitle: "Recentes", formulasTitle: "Biblioteca de Fórmulas", notesTitle: "Notas de Engenharia",
@@ -58,7 +58,7 @@
       language: "Idioma", theme: "Tema"
     },
     ta: {
-      appName: "MU பைப்பிங் கால்குலேட்டர்",
+      appName: "பைப்பிங் கால்குலேட்டர்",
       tagline: "வேகமாக. துல்லியமாக. தொழில்முறை",
       home: "முகப்பு", fav: "பிடித்தவை", search: "தேடல்", recent: "சமீபத்திய", formulas: "சூத்திரங்கள்", notes: "குறிப்புகள்",
       favorites: "பிடித்தவை", recentTitle: "சமீபத்தியவை", formulasTitle: "சூத்திர நூலகம்", notesTitle: "பொறியியல் குறிப்புகள்",
@@ -241,7 +241,9 @@
       const el = document.querySelector(sel);
       if (el) el.textContent = t(key);
     });
-    // logo tagline
+    // logo title + tagline
+    const titleEl = document.querySelector(".logo-title");
+    if (titleEl) titleEl.textContent = t("appName");
     const tag = document.querySelector(".logo-tagline");
     if (tag) tag.textContent = t("tagline");
     const si = document.getElementById("searchInput");
@@ -638,11 +640,20 @@
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("mu_theme", theme);
     updateThemeIcon();
+    updateBrandLogo();
   }
 
   function updateThemeIcon() {
     const icon = document.getElementById("themeIcon");
     if (icon) icon.textContent = theme === "dark" ? "☀️" : "🌙";
+  }
+
+  function updateBrandLogo() {
+    const logo = document.getElementById("brandLogo");
+    if (!logo) return;
+    // Header stays dark in both themes, so the light-on-dark wordmark is used.
+    // logo-on-light.svg is kept as a fallback if a future light header is enabled.
+    logo.src = "assets/logo.svg";
   }
 
   // Dashboard
@@ -1343,7 +1354,7 @@ case "unit-converter":
     const panel = document.getElementById("results-" + id);
     const data = panel.dataset.lastResult ? JSON.parse(panel.dataset.lastResult) : null;
     if (!data) return;
-    const text = `MU Piping Calculator – ${id}\n\n` +
+    const text = `JMR Piping Calculator – ${id}\n\n` +
       data.results.map(r => `${r.label}: ${r.value} ${r.unit}`).join("\n") +
       (data.formula ? `\n\nFormula:\n${data.formula}` : "");
     navigator.clipboard.writeText(text).then(() => toast(t("copied")));
@@ -1353,9 +1364,9 @@ case "unit-converter":
     const panel = document.getElementById("results-" + id);
     const data = panel.dataset.lastResult ? JSON.parse(panel.dataset.lastResult) : null;
     if (!data) return;
-    const text = `MU Piping Calculator – ${id}\n` + data.results.map(r => `${r.label}: ${r.value} ${r.unit}`).join("\n");
+    const text = `JMR Piping Calculator – ${id}\n` + data.results.map(r => `${r.label}: ${r.value} ${r.unit}`).join("\n");
     if (navigator.share) {
-      try { await navigator.share({ title: "MU Piping Result", text }); } catch (e) {}
+      try { await navigator.share({ title: "JMR Piping Result", text }); } catch (e) {}
     } else {
       navigator.clipboard.writeText(text).then(() => toast("Copied (share not supported)"));
     }
@@ -1367,7 +1378,7 @@ case "unit-converter":
     const title = CALC_LIST.find(c => c.id === id)?.title || id;
     const printWin = window.open("", "_blank");
     printWin.document.write(`
-      <html><head><title>MU – ${title}</title>
+      <html><head><title>JMR Piping – ${title}</title>
       <style>
         body{font-family:system-ui;padding:24px;color:#111}
         h1{font-size:1.4rem;border-bottom:2px solid #1e40af;padding-bottom:8px}
@@ -1376,10 +1387,10 @@ case "unit-converter":
         .step{padding:4px 0;color:#444}
         footer{margin-top:32px;font-size:0.8rem;color:#666}
       </style></head><body>
-      <h1>MU Piping Calculator – ${title}</h1>
+      <h1>JMR Piping Calculator – ${title}</h1>
       <p>Generated: ${new Date().toLocaleString()}</p>
       ${panel.querySelector("#results-body-" + id).innerHTML}
-      <footer>MU Piping Calculator • ASME B36.10 / B16.5 / B16.9 reference • For engineering guidance only</footer>
+      <footer>JMR Piping Calculator • ASME B36.10 / B16.5 / B16.9 reference • For engineering guidance only</footer>
       <script>window.onload=()=>window.print()<\/script>
       </body></html>
     `);
@@ -1960,6 +1971,7 @@ case "unit-converter":
   function init() {
     document.documentElement.setAttribute("data-theme", theme);
     updateThemeIcon();
+    updateBrandLogo();
     applyStaticI18n();
     renderDashboard();
     renderCalcPages();
