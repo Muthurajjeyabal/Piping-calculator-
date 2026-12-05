@@ -756,7 +756,23 @@
       case "elbow":
         return `
           <div class="form-row">${npsSelect}
-            <div class="form-group"><label>Angle</label><select id="${id}-ang"><option value="90">90°</option><option value="45">45°</option><option value="180">180°</option></select></div>
+            <div class="form-group"><label>Angle</label>
+              <select id="${id}-ang" onchange="syncElbowCustomAngle('${id}')">
+                <option value="15">15°</option>
+                <option value="22.5">22.5°</option>
+                <option value="30">30°</option>
+                <option value="45">45°</option>
+                <option value="60">60°</option>
+                <option value="90" selected>90°</option>
+                <option value="180">180° return</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="${id}-ang-custom-wrap" hidden>
+            <label>Custom Angle (°)</label>
+            <input type="number" id="${id}-ang-custom" min="1" max="179" step="any" placeholder="e.g. 22.5" />
+            <small class="unit-label">Enter 1–179°. Site cuts often use 15, 22.5, 30 or 60.</small>
           </div>
           <div class="form-group"><label>Radius Type</label><select id="${id}-rt"><option value="LR">Long Radius (1.5D)</option><option value="SR">Short Radius (1D)</option></select></div>`;
       case "mitre":
@@ -1135,10 +1151,22 @@ case "unit-converter":
           };
           showResults(id, Calculators.pipeLength(inputs));
           break;
-        case "elbow":
-          inputs = { nps: val(id, "nps"), angle: num(id, "ang"), radiusType: val(id, "rt") };
+        case "elbow": {
+          const angSel = val(id, "ang");
+          let angle;
+          if (angSel === "custom") {
+            angle = num(id, "ang-custom");
+            if (angle < 1 || angle >= 180) {
+              showResults(id, { error: "Custom angle must be between 1° and 179°" });
+              break;
+            }
+          } else {
+            angle = parseFloat(angSel) || 90;
+          }
+          inputs = { nps: val(id, "nps"), angle, radiusType: val(id, "rt") };
           showResults(id, Calculators.elbow(inputs));
           break;
+        }
         case "mitre":
           inputs = { nps: val(id, "nps"), angle: num(id, "ang"), cuts: num(id, "cuts"), radius: num(id, "r") || undefined };
           showResults(id, Calculators.mitreBend(inputs));
@@ -1328,6 +1356,9 @@ case "unit-converter":
         <span class="result-value">${r.value}<span class="result-unit">${r.unit}</span></span>
       </div>
     `).join("");
+    if (data.note) {
+      html += `<p class="result-note">${data.note}</p>`;
+    }
     if (data.formula) {
       html += `<div class="formula-box">${data.formula}</div>`;
     }
@@ -1340,12 +1371,30 @@ case "unit-converter":
     panel.dataset.lastResult = JSON.stringify(data);
   }
 
+  window.syncElbowCustomAngle = function (id) {
+    const sel = document.getElementById(id + "-ang");
+    const wrap = document.getElementById(id + "-ang-custom-wrap");
+    if (!sel || !wrap) return;
+    wrap.hidden = sel.value !== "custom";
+    if (sel.value === "custom") {
+      const input = document.getElementById(id + "-ang-custom");
+      if (input && !input.value) input.focus();
+    }
+  };
+
   window.resetForm = function (id) {
     const form = document.getElementById("form-" + id);
     form.querySelectorAll("input[type=number]").forEach(i => {
       if (i.id.includes("length") || i.id.includes("cl")) i.value = i.id.includes("cl") ? "5000" : "1";
       else if (i.defaultValue) i.value = i.defaultValue;
     });
+    if (id === "elbow") {
+      const sel = document.getElementById(id + "-ang");
+      if (sel) {
+        sel.value = "90";
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
     document.getElementById("results-" + id).classList.remove("visible");
   };
 
@@ -1598,6 +1647,14 @@ case "unit-converter":
         vars: "B = center-to-end of 45° LR elbow\nPrefer ASME table over approximation",
         ref: "ASME B16.9",
         sketch: sk(`<path d="M30,75 L50,75 L80,35" fill="none" stroke="#60a5fa" stroke-width="6"/><text x="95" y="50" fill="#94a3b8" font-size="9">45°</text>`)
+      },
+      {
+        cat: "Fittings",
+        title: "Elbow Center-to-End (any angle)",
+        formula: "C-E = R × tan(θ/2)\nArc = π × R × θ / 180",
+        vars: "R = 90° C-E (B16.9 table)\nθ = bend angle in degrees\nFactory elbows: 45°, 90°, 180° return\nOther angles are typically cut from a 90° elbow",
+        ref: "Geometry of a circular bend; ASME B16.9 for R",
+        sketch: sk(`<path d="M30,80 L30,50 A40,40 0 0,1 70,20" fill="none" stroke="#60a5fa" stroke-width="8"/><text x="90" y="55" fill="#f97316" font-size="10">C-E=R tan(θ/2)</text>`)
       },
       {
         cat: "Fittings",

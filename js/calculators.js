@@ -204,37 +204,89 @@ const Calculators = {
   },
 
   // ========== 5. ELBOW ==========
+  /** 90° C-E from B16.9 (this is bend radius R). Fallback 1.5·OD LR / 1.0·OD SR. */
+  _elbowRadius(nps, radiusType = "LR") {
+    const pipe = getPipe(nps);
+    const od = pipe ? pipe.od : 0;
+    if (radiusType === "SR") return (PIPE_DATA.elbowSR90 && PIPE_DATA.elbowSR90[nps]) || od;
+    return (PIPE_DATA.elbowLR90 && PIPE_DATA.elbowLR90[nps]) || (od ? 1.5 * od : 0);
+  },
+
+  /** Center-to-end: R × tan(θ/2). 90° uses table R; 45° LR uses table if present; 180° return = 2R. */
+  _elbowCenterToEnd(nps, radiusType, angle) {
+    const R = this._elbowRadius(nps, radiusType);
+    if (!isFinite(angle) || angle <= 0) return { R, centerToEnd: 0, source: "" };
+    if (angle === 180) return { R, centerToEnd: 2 * R, source: "table" };
+    if (angle === 90) return { R, centerToEnd: R, source: "table" };
+    if (angle === 45 && radiusType !== "SR" && PIPE_DATA.elbowLR45 && PIPE_DATA.elbowLR45[nps] != null) {
+      return { R, centerToEnd: PIPE_DATA.elbowLR45[nps], source: "table45" };
+    }
+    return { R, centerToEnd: R * Math.tan((angle / 2) * Math.PI / 180), source: "formula" };
+  },
+
   elbow(inputs) {
-    const { nps, angle = 90, radiusType = "LR" } = inputs;
+    const { nps, angle: rawAngle = 90, radiusType = "LR" } = inputs;
+    const angle = Number(rawAngle);
     const pipe = getPipe(nps);
     if (!pipe) return { error: "Invalid NPS" };
-    const od = pipe.od;
-    let R, centerToEnd;
-    if (radiusType === "SR") {
-      R = od; // 1D
-      centerToEnd = angle === 90 ? (PIPE_DATA.elbowSR90[nps] || od) :
-                    angle === 45 ? (PIPE_DATA.elbowSR90[nps] || od) * 0.414 :
-                    angle === 180 ? 2 * (PIPE_DATA.elbowSR90[nps] || od) : (PIPE_DATA.elbowSR90[nps] || od) * (angle / 90);
-    } else {
-      R = 1.5 * od;
-      centerToEnd = angle === 90 ? (PIPE_DATA.elbowLR90[nps] || 1.5 * od) :
-                    angle === 45 ? (PIPE_DATA.elbowLR45[nps] || 1.5 * od * 0.414) :
-                    angle === 180 ? 2 * (PIPE_DATA.elbowLR90[nps] || 1.5 * od) : (PIPE_DATA.elbowLR90[nps] || 1.5 * od) * (angle / 90);
+    if (!isFinite(angle) || angle <= 0 || angle > 180) {
+      return { error: "Angle must be between 1° and 180°" };
     }
+    const od = pipe.od;
+    const { R, centerToEnd, source } = this._elbowCenterToEnd(nps, radiusType, angle);
     const arcLength = Math.PI * R * (angle / 180);
+    const takeoff = angle === 180 ? centerToEnd / 2 : centerToEnd;
+    const centerToCenter = angle === 180 ? centerToEnd : 2 * centerToEnd;
+    const formulaCE = R * Math.tan((Math.min(angle, 179.999) / 2) * Math.PI / 180);
+    const isStandard = angle === 45 || angle === 90 || angle === 180;
+    const angLabel = (Math.round(angle * 1000) / 1000).toString();
+    const full90Arc = Math.PI * R * 0.5;
+    const offcutArc = Math.max(0, full90Arc - arcLength);
+
+    const results = [
+      { label: "NPS / OD", value: `${nps} / ${od}`, unit: "mm" },
+      { label: "Radius Type", value: radiusType === "LR" ? "Long Radius (1.5D)" : "Short Radius (1D)", unit: "" },
+      { label: "Bend Radius R (90° C-E)", value: R.toFixed(1), unit: "mm" },
+      { label: "Angle", value: angLabel, unit: "°" },
+      { label: "Center-to-End (A)", value: centerToEnd.toFixed(1), unit: "mm" },
+      { label: "Tangent Length / Take-off", value: takeoff.toFixed(1), unit: "mm" },
+      { label: "Center-to-Center", value: centerToCenter.toFixed(1), unit: "mm" },
+      { label: "Arc Length (centerline)", value: arcLength.toFixed(1), unit: "mm" }
+    ];
+    if (angle === 180) {
+      results.splice(7, 0, { label: "180° Return Face-to-Face (approx)", value: centerToEnd.toFixed(1), unit: "mm" });
+    }
+    let note = "";
+    if (!isStandard) {
+      note = `Cut from 90° ${radiusType} elbow; mark cut line at ${angLabel}° along arc`;
+      results.push(
+        { label: "Cut arc length (centerline)", value: arcLength.toFixed(1), unit: "mm" },
+        { label: "90° elbow arc (centerline)", value: full90Arc.toFixed(1), unit: "mm" },
+        { label: "Offcut arc (centerline)", value: offcutArc.toFixed(1), unit: "mm" }
+      );
+    }
+
+    const ceStep = source === "table"
+      ? `Center-to-End A (${angLabel}°) = ${centerToEnd.toFixed(1)} mm (ASME B16.9 table, R)`
+      : source === "table45"
+        ? `Center-to-End A (45°) = ${centerToEnd.toFixed(1)} mm (ASME B16.9 table). Check: R × tan(θ/2) = ${R.toFixed(1)} × tan(22.5°) = ${formulaCE.toFixed(1)} mm`
+        : `C-E = R × tan(θ/2) = ${R.toFixed(1)} × tan(${angLabel}° / 2) = ${centerToEnd.toFixed(1)} mm`;
+
+    const steps = [
+      `OD = ${od} mm (ASME B36.10 / B36.19)`,
+      `R = 90° C-E (${radiusType}) = ${R.toFixed(1)} mm` + (radiusType === "LR" && !(PIPE_DATA.elbowLR90 && PIPE_DATA.elbowLR90[nps]) ? ` (fallback 1.5 × OD)` : radiusType === "SR" && !(PIPE_DATA.elbowSR90 && PIPE_DATA.elbowSR90[nps]) ? ` (fallback 1.0 × OD)` : ` (ASME B16.9)`),
+      ceStep,
+      `Take-off = A = ${takeoff.toFixed(1)} mm`,
+      `Center-to-Center = ${angle === 180 ? "A (180° return)" : "2 × A"} = ${centerToCenter.toFixed(1)} mm`,
+      `Arc Length = π × R × θ / 180 = π × ${R.toFixed(1)} × ${angLabel} / 180 = ${arcLength.toFixed(1)} mm`
+    ];
+    if (!isStandard) {
+      steps.push(`Non-standard angle: cut from 90° ${radiusType} elbow; mark cut line at ${angLabel}° along arc (centerline arc ${arcLength.toFixed(1)} mm)`);
+    }
 
     return {
-      results: [
-        { label: "NPS / OD", value: `${nps} / ${od}`, unit: "mm" },
-        { label: "Radius Type", value: radiusType === "LR" ? "Long Radius (1.5D)" : "Short Radius (1D)", unit: "" },
-        { label: "Bend Radius R", value: R.toFixed(1), unit: "mm" },
-        { label: "Angle", value: angle, unit: "°" },
-        { label: "Center-to-End (A)", value: centerToEnd.toFixed(1), unit: "mm" },
-        { label: "Tangent Length / Take-off", value: (angle === 180 ? centerToEnd / 2 : centerToEnd).toFixed(1), unit: "mm" },
-        { label: "Center-to-Center", value: (angle === 180 ? centerToEnd : 2 * centerToEnd).toFixed(1), unit: "mm" },
-        { label: "180° Return Face-to-Face (approx)", value: (angle === 180 ? centerToEnd : 2 * centerToEnd).toFixed(1), unit: "mm" },
-        { label: "Arc Length (centerline)", value: arcLength.toFixed(1), unit: "mm" }
-      ],
+      results,
+      note,
       diagram: Calculators._svg(`
   <path d="M50,130 L50,80 A60,60 0 0,1 140,40 L140,40" fill="none" stroke="#60a5fa" stroke-width="14" stroke-linecap="round"/>
   <path d="M50,130 L50,80 A60,60 0 0,1 140,40" fill="none" stroke="#1e293b" stroke-width="8"/>
@@ -244,15 +296,8 @@ const Calculators = {
   <text x="100" y="35" fill="#94a3b8" font-size="11">R</text>
   <circle cx="50" cy="80" r="3" fill="#f97316"/>
   <text x="160" y="70" fill="#f97316" font-size="11">θ</text>
-`), formula: `R_LR = 1.5 × OD    R_SR = 1.0 × OD\nCenter-to-End (A) ASME B16.9\nTake-off = A\nCenter-to-Center (90°) = 2A\nArc = π × R × θ / 180`,
-      steps: [
-        `OD = ${od} mm (ASME B36.10 / B36.19)`,
-        `R = ${radiusType === "LR" ? "1.5" : "1.0"} × OD = ${radiusType === "LR" ? "1.5" : "1.0"} × ${od} = ${R.toFixed(1)} mm`,
-        `Center-to-End A (${angle}°) = ${centerToEnd.toFixed(1)} mm (ASME B16.9 table)`,
-        `Take-off = A = ${(angle === 180 ? centerToEnd / 2 : centerToEnd).toFixed(1)} mm`,
-        `Center-to-Center = ${angle === 180 ? "A (180° return)" : "2 × A"} = ${(angle === 180 ? centerToEnd : 2 * centerToEnd).toFixed(1)} mm`,
-        `Arc Length = π × R × θ / 180 = π × ${R.toFixed(1)} × ${angle} / 180 = ${arcLength.toFixed(1)} mm`
-      ]
+`), formula: `R = 90° C-E (ASME B16.9)\nFallback: R_LR = 1.5 × OD    R_SR = 1.0 × OD\nC-E = R × tan(θ/2)\nTake-off = C-E\nCenter-to-Center = 2 × C-E  (180° return: face-to-face ≈ 2R)\nArc = π × R × θ / 180`,
+      steps
     };
   },
 
@@ -304,10 +349,10 @@ const Calculators = {
     const setback = trueOffset / Math.tan(theta);
     const rollingAngle = Math.atan2(roll, rise) * 180 / Math.PI;
     let elbowDeduct = 0;
-    if (deductElbow && nps && PIPE_DATA.elbowLR90[nps]) {
-      const a = radiusType === "SR" ? (PIPE_DATA.elbowSR90[nps] || 0) : PIPE_DATA.elbowLR90[nps];
-      // Two elbows typical on offset run — take-off each end approx A for 90°; scale by angle/90 for custom
-      elbowDeduct = 2 * a * (angle / 90);
+    if (deductElbow && nps) {
+      const a = this._elbowRadius(nps, radiusType);
+      // Two elbows typical on offset run — each take-off is C-E = R × tan(θ/2)
+      elbowDeduct = 2 * a * Math.tan((angle / 2) * Math.PI / 180);
     }
     const pipeCut = Math.max(0, travel - elbowDeduct);
 
@@ -347,7 +392,7 @@ const Calculators = {
   <text x="200" y="30" fill="#fbbf24" font-size="9">θ rolling</text>
   <circle cx="90" cy="140" r="3" fill="#f97316"/>
   <circle cx="180" cy="50" r="3" fill="#f97316"/>
-`), formula: `X = √(Rise² + Roll²)\nTravel = X / sin(θ)\nSetback = X / tan(θ)\nRolling angle = atan(Roll/Rise)\nOptional: Cut ≈ Travel − 2×Elbow C-E×(θ/90)`,
+`), formula: `X = √(Rise² + Roll²)\nTravel = X / sin(θ)\nSetback = X / tan(θ)\nRolling angle = atan(Roll/Rise)\nOptional: Cut ≈ Travel − 2×(R × tan(θ/2))`,
       steps: [
         `X = √(${rise}² + ${roll}²) = ${trueOffset.toFixed(2)} mm`,
         `Travel = X / sin(${angle}°) = ${travel.toFixed(2)} mm`,
@@ -1301,7 +1346,7 @@ const CALC_LIST = [
   { id: "pipe-volume", title: "Pipe Volume", icon: "🧪", desc: "Internal volume & capacity", category: "Pipe" },
   { id: "pipe-schedule", title: "Pipe Schedule", icon: "📐", desc: "NPS, DN, thickness, OD/ID", category: "Pipe" },
   { id: "pipe-length", title: "Pipe Length", icon: "📏", desc: "Centerline, cut, developed", category: "Pipe" },
-  { id: "elbow", title: "Elbow", icon: "↪️", desc: "45°/90°/180° LR & SR", category: "Fitting" },
+  { id: "elbow", title: "Elbow", icon: "↪️", desc: "LR/SR, any angle, C-E & arc", category: "Fitting" },
   { id: "mitre", title: "Mitre Bend", icon: "✂️", desc: "Cuts, angle, developed length", category: "Fitting" },
   { id: "rolling-offset", title: "Rolling Offset", icon: "🔄", desc: "Travel, setback, angle", category: "Fitting" },
   { id: "flange", title: "Flange", icon: "⭕", desc: "BCD, bolts, stud length", category: "Flange" },

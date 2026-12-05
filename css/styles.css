@@ -376,6 +376,9 @@ body {
 .form-group {
   margin-bottom: 16px;
 }
+.form-group[hidden] {
+  display: none !important;
+}
 
 .form-group label {
   display: block;
@@ -521,6 +524,17 @@ input:focus, select:focus {
   font-weight: 700;
   color: var(--accent);
   text-align: right;
+}
+
+.result-note {
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  background: var(--bg-elevated, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 10px;
 }
 
 .result-unit {

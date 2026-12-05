@@ -1,4 +1,4 @@
-const CACHE = "jmr-piping-v5";
+const CACHE = "jmr-piping-v6";
 const ASSETS = [
   "./",
   "./index.html",
